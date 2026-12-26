@@ -1,0 +1,8 @@
+{
+  "type": "bpe",
+  "vocab_size": 32768,
+  "min_frequency": 2,
+  "sample_chars": 100000000,
+  "aviation_ratio": 0.3,
+  "training_docs": 22151
+}

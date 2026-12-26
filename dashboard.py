@@ -24,14 +24,18 @@ from pathlib import Path
 PORT = 8080
 REFRESH_SECONDS = 30
 
-DELL_FLIGHTGEN_DIR = Path(r"D:\FlightMind\data\raw\aida_synthetic")
+FLIGHTMIND_DIR = Path(os.environ.get("FLIGHTMIND_DIR", Path(__file__).resolve().parent))
+DELL_FLIGHTGEN_DIR = Path(os.environ.get("FLIGHTMIND_FLIGHTGEN_DIR", FLIGHTMIND_DIR / "data" / "raw" / "aida_synthetic"))
 DELL_FLIGHTGEN_TOTAL = 20000
 LORA_TOTAL_STEPS = 2000
-LORA_CHECKPOINT_DIR = Path(r"D:\FlightMind\checkpoints")
-ALLY_SSH = "AIDA@10.0.1.123"
+LORA_CHECKPOINT_DIR = Path(os.environ.get("FLIGHTMIND_CHECKPOINT_DIR", FLIGHTMIND_DIR / "checkpoints"))
+ALLY_SSH = os.environ.get("ALLY_SSH", "user@hostname")
+ALLY_STATUS_CMD = os.environ.get(
+    "ALLY_STATUS_CMD", "python flightgen-portable/ally_status.py")
+FLIGHTMIND_DISK = os.environ.get("FLIGHTMIND_DISK", str(FLIGHTMIND_DIR.resolve().anchor or "/"))
 ALLY_FLIGHTGEN_TOTAL = 15000
 CLAUDE_TASKS_DIR = Path(os.path.expanduser(
-    r"~\AppData\Local\Temp\claude\c--Users-Administrator-Desktop\tasks"))
+    os.environ.get("FLIGHTMIND_TASKS_DIR", "~/.flightmind/tasks")))
 
 # ============================================================================
 # LOG AUTO-DETECTION + PARSING
@@ -111,7 +115,7 @@ def get_hardware_info():
         pass
     try:
         import psutil
-        disk = psutil.disk_usage("D:\\")
+        disk = psutil.disk_usage(FLIGHTMIND_DISK)
         info["disk_total_gb"] = round(disk.total / 1e9, 0)
         info["disk_free_gb"] = round(disk.free / 1e9, 0)
     except Exception:
@@ -140,7 +144,7 @@ def get_dell_system():
         data["ram_used_gb"] = round(mem.used / 1e9, 1)
         data["ram_total_gb"] = round(mem.total / 1e9, 1)
         data["ram_pct"] = mem.percent
-        disk = psutil.disk_usage("D:\\")
+        disk = psutil.disk_usage(FLIGHTMIND_DISK)
         data["disk_used_gb"] = round(disk.used / 1e9, 1)
         data["disk_free_gb"] = round(disk.free / 1e9, 1)
     except ImportError:
@@ -177,6 +181,11 @@ def get_dell_flightgen():
     if DELL_FLIGHTGEN_TOTAL > 0:
         result["pct"] = round(100 * result["completed"] / DELL_FLIGHTGEN_TOTAL, 2)
     log = find_latest_log("Synthetic Aviation", "Machine ID: 0")
+    # Fallback: check direct log file
+    direct_fg_log = FLIGHTMIND_DIR / "flightgen.log"
+    if direct_fg_log.exists():
+        if not log or direct_fg_log.stat().st_mtime > log.stat().st_mtime:
+            log = direct_fg_log
     prog = parse_flightgen_log(log)
     if prog:
         result.update({"rate": prog["rate"], "eta_min": prog["eta_min"],
@@ -197,6 +206,11 @@ def get_lora_status():
     except Exception:
         pass
     log_path = find_latest_log("LoRA")
+    # Fallback: check direct log file
+    direct_log = FLIGHTMIND_DIR / "finetune.log"
+    if direct_log.exists():
+        if not log_path or direct_log.stat().st_mtime > log_path.stat().st_mtime:
+            log_path = direct_log
     if not log_path or not log_path.exists():
         return result
     try:
@@ -236,7 +250,7 @@ def get_ally_status():
         r = subprocess.run(
             ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=5",
              "-o", "BatchMode=yes", ALLY_SSH,
-             r"C:\Python311\python.exe F:\FlightMind\flightgen-portable\status.py"],
+             ALLY_STATUS_CMD],
             capture_output=True, text=True, timeout=20)
         if r.returncode == 0 and r.stdout.strip():
             for line in reversed(r.stdout.strip().split("\n")):

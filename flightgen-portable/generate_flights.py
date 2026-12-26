@@ -663,6 +663,24 @@ Distributed execution (each machine gets unique flights via --machine-id):
     for style in styles_to_gen:
         (output_dir / style).mkdir(exist_ok=True)
 
+    # Filter out already-completed flights (resume support)
+    check_style = styles_to_gen[0]
+    existing_ids = set()
+    check_dir = output_dir / check_style
+    if check_dir.exists():
+        for f in check_dir.iterdir():
+            if f.is_file() and f.name.startswith(f"m{args.machine_id}_flight_"):
+                try:
+                    fid = int(f.name.split("_flight_")[1].split("_")[0])
+                    existing_ids.add(fid)
+                except (IndexError, ValueError):
+                    pass
+    if existing_ids:
+        original_count = len(scenarios)
+        scenarios = [s for s in scenarios if s.flight_id not in existing_ids]
+        skipped = original_count - len(scenarios)
+        print(f"  Resuming: {skipped} flights already on disk, {len(scenarios)} remaining")
+
     # Step 2: Run flights and write narratives incrementally
     print(f"\n[2/4] Running {len(scenarios)} headless flights ({args.num_workers} workers)...")
     print(f"       Narratives written to disk as each flight completes.")
@@ -734,15 +752,15 @@ Distributed execution (each machine gets unique flights via --machine-id):
         "generated_at": datetime.now().isoformat(),
         "machine_id": args.machine_id,
         "seed": seed,
-        "num_flights": len(records),
-        "completed_flights": completed,
+        "num_flights": total_done,
+        "completed_flights": completed_count,
         "styles": styles_to_gen,
         "total_files": total_files,
         "total_characters": total_chars,
         "estimated_tokens": est_tokens,
         "airports_used": list(TRAINING_AIRPORTS.keys()),
         "elapsed_seconds": round(elapsed, 1),
-        "flights_per_second": round(len(records) / elapsed, 2) if elapsed > 0 else 0,
+        "flights_per_second": round(total_done / elapsed, 2) if elapsed > 0 else 0,
     }
     manifest_name = f"manifest_m{args.machine_id}.json"
     with open(output_dir / manifest_name, "w") as f:

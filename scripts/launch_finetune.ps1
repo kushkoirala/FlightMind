@@ -1,12 +1,15 @@
 # launch_finetune.ps1
 # Monitors best.pt download, stops Vast.ai instance, launches LoRA fine-tuning
-# Run: powershell -ExecutionPolicy Bypass -File D:\FlightMind\scripts\launch_finetune.ps1
+# Run from the repo root: powershell -ExecutionPolicy Bypass -File .\scripts\launch_finetune.ps1
 
 $ErrorActionPreference = "Continue"
-$bestPt = "D:\FlightMind\checkpoints\v2_cloud\best.pt"
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$bestPt = Join-Path $repoRoot "checkpoints\v2_cloud\best.pt"
 $targetSize = 11476780274  # 11GB (exact size from cloud ls -la)
-$vastai = "C:\Users\Administrator\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\Scripts\vastai.exe"
-$instanceId = "31013532"
+# vastai CLI: set $env:VASTAI_CLI to its full path, otherwise it is looked up on PATH
+$vastai = if ($env:VASTAI_CLI) { $env:VASTAI_CLI } else { "vastai" }
+$instanceId = $env:VASTAI_INSTANCE_ID  # Vast.ai instance to stop once the download finishes
+if (-not $instanceId) { Write-Host "Set VASTAI_INSTANCE_ID before running."; exit 1 }
 
 Write-Host "=== FlightMind Download Monitor & Finetune Launcher ==="
 Write-Host "Target: $bestPt ($([math]::Round($targetSize / 1GB, 1)) GB)"
@@ -50,7 +53,7 @@ Write-Host "  LoRA rank: 16, alpha: 32"
 Write-Host "  Max steps: 3000"
 Write-Host ""
 
-Set-Location "D:\FlightMind"
+Set-Location $repoRoot
 python train/finetune.py `
     --checkpoint "checkpoints/v2_cloud/best.pt" `
     --lora-rank 16 `
