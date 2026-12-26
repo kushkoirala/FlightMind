@@ -4,7 +4,9 @@ import json, os, subprocess
 
 def main():
     data = {"flights": 0, "total_files": 0, "cpus": os.cpu_count()}
-    fg_root = r"F:\FlightMind\flightgen-portable\output"
+    fg_root = os.environ.get(
+        "FLIGHTGEN_OUTPUT",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "flightgen-portable", "output"))
     fr_dir = os.path.join(fg_root, "flight_report")
     if os.path.isdir(fr_dir):
         data["flights"] = len([f for f in os.listdir(fr_dir) if f.endswith(".txt")])

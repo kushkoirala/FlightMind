@@ -5,14 +5,11 @@ data/tokenized/
 data/splits/
 data/finetune/
 
-# Tokenizer output (regenerate with scripts/train_tokenizer.py)
-tokenizer/*.json
-!tokenizer/.gitkeep
-
-# Model checkpoints
+# Model checkpoints and weights (publish these on Hugging Face instead)
 *.pt
 *.bin
 *.safetensors
+*.gguf
 checkpoints/
 
 # Python
@@ -50,11 +47,6 @@ runs/
 # Temp
 *.tmp
 *.bak
-setup_dirs.ps1
-check_*.ps1
-count_*.ps1
-list_*.ps1
-rename.ps1
 
 # Portable flight gen output and archives
 flightgen-portable.zip

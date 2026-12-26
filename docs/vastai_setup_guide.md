@@ -100,7 +100,7 @@ From your local machine (Git Bash or PowerShell):
 
 ```bash
 # Create a tarball of essential files
-cd D:/FlightMind
+cd FlightMind
 tar czf /tmp/flightmind_upload.tar.gz \
   model/ train/ tokenizer/ config.yaml requirements.txt \
   data/tokenized/
@@ -251,11 +251,11 @@ When training completes, download the final and best checkpoints:
 
 ```bash
 # From your local machine:
-scp -P PORT root@IP_ADDRESS:/workspace/checkpoints/best.pt D:/FlightMind/checkpoints/cloud_best.pt
-scp -P PORT root@IP_ADDRESS:/workspace/checkpoints/final.pt D:/FlightMind/checkpoints/cloud_final.pt
+scp -P PORT root@IP_ADDRESS:/workspace/checkpoints/best.pt ./checkpoints/cloud_best.pt
+scp -P PORT root@IP_ADDRESS:/workspace/checkpoints/final.pt ./checkpoints/cloud_final.pt
 
 # Or the whole checkpoints directory:
-scp -r -P PORT root@IP_ADDRESS:/workspace/checkpoints/ D:/FlightMind/checkpoints_cloud/
+scp -r -P PORT root@IP_ADDRESS:/workspace/checkpoints/ ./checkpoints_cloud/
 ```
 
 **Important**: Download your checkpoints BEFORE destroying the instance!

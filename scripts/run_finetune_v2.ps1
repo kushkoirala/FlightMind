@@ -1,4 +1,4 @@
-Set-Location "D:\FlightMind"
+Set-Location (Split-Path -Parent $PSScriptRoot)
 python -u train/finetune.py `
     --checkpoint "checkpoints/v2_cloud/best.pt" `
     --lora-rank 16 `
