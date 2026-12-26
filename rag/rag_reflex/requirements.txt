@@ -1,0 +1,4 @@
+reflex>=0.8.0
+llama-cpp-python>=0.2.90
+sentence-transformers>=3.0.0
+numpy>=1.26.0
