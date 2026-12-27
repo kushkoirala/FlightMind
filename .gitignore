@@ -51,3 +51,9 @@ runs/
 # Portable flight gen output and archives
 flightgen-portable.zip
 flightgen-portable/output/
+
+# Aviation RAG index and model files (built locally)
+rag/index/
+rag/models/
+rag/**/.web/
+rag/**/.states/
